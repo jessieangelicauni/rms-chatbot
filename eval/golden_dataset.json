@@ -1,30 +1,105 @@
 [
   {
-    "question": "How do I create an equipment group in RMS?",
-    "expected_answer": "To create an equipment group in RMS, navigate to the Equipment Groups section, click New, enter the group name and description, add equipment members, and save."
-  },
-  {
-    "question": "What is EIF in the context of RMS?",
-    "expected_answer": "EIF stands for Equipment Interface. It handles communication between RMS and physical equipment, translating recipe parameters into equipment-readable commands."
-  },
-  {
-    "question": "How do I simulate an EIF download in the RMS Simulator?",
-    "expected_answer": "Open the RMS Simulator, select the target equipment group, choose a recipe, and trigger the EIF download simulation to verify parameter mapping."
-  },
-  {
     "question": "What steps are needed to create an RMS UI account?",
-    "expected_answer": "An administrator navigates to user management in RMS, creates a new user record, assigns a role and equipment group access, then saves the account."
+    "expected_answer": "An administrator navigates to user management in RMS, creates a new user record, assigns a role and equipment group access, then saves the account.",
+    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
+  },
+  {
+    "question": "What user roles are available in the RMS UI?",
+    "expected_answer": "The RMS UI provides roles such as Administrator, Engineer, and Operator. Each role controls which features and equipment groups the user can access.",
+    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
+  },
+  {
+    "question": "How do I assign equipment group access to an RMS UI user?",
+    "expected_answer": "In the user management section, open the user record, navigate to equipment group permissions, select the groups the user should access, and save the changes.",
+    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
+  },
+  {
+    "question": "What information is required to set up a new RMS UI account?",
+    "expected_answer": "A new RMS UI account requires a username, password, assigned role, and at least one equipment group assignment before the account can be saved.",
+    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
+  },
+  {
+    "question": "How do I create an equipment group in RMS?",
+    "expected_answer": "To create an equipment group in RMS, navigate to the Equipment Groups section, click New, enter the group name and description, add equipment members, and save.",
+    "expected_sources": ["Manual - Creating EQP Group _ Equipment and Parameters.docx"]
+  },
+  {
+    "question": "How do I add parameters to an equipment group?",
+    "expected_answer": "Open the equipment group in RMS, navigate to the Parameters section, click Add Parameter, define the parameter name, type, and default value, then save the group.",
+    "expected_sources": ["Manual - Creating EQP Group _ Equipment and Parameters.docx"]
+  },
+  {
+    "question": "What is an equipment group used for in RMS?",
+    "expected_answer": "An equipment group in RMS organises related equipment under a single entity so that recipes and parameter sets can be applied consistently across all members of the group.",
+    "expected_sources": ["Manual - Creating EQP Group _ Equipment and Parameters.docx"]
+  },
+  {
+    "question": "How do I add equipment to an existing equipment group?",
+    "expected_answer": "Open the target equipment group in RMS, navigate to the Members section, click Add Equipment, select the equipment from the list, and save the group.",
+    "expected_sources": ["Manual - Creating EQP Group _ Equipment and Parameters.docx"]
+  },
+  {
+    "question": "How do I create a new recipe in RMS?",
+    "expected_answer": "Navigate to the Recipe section in RMS, click New Recipe, enter the recipe name and description, select the target equipment group, define the parameters, and save.",
+    "expected_sources": ["Manual - Mapping Parameters_ Creating Recipe and Applying Recipe.docx"]
   },
   {
     "question": "How do I map parameters when creating a recipe?",
-    "expected_answer": "In RMS, open the recipe, navigate to the parameter mapping section, link each recipe parameter to the corresponding equipment parameter, then validate and save."
+    "expected_answer": "In RMS, open the recipe, navigate to the parameter mapping section, link each recipe parameter to the corresponding equipment parameter, then validate and save.",
+    "expected_sources": ["Manual - Mapping Parameters_ Creating Recipe and Applying Recipe.docx"]
   },
   {
     "question": "How do I apply a recipe to equipment?",
-    "expected_answer": "After creating a recipe in RMS, select the target equipment group, assign the recipe, and confirm the application to push the parameter set to the equipment."
+    "expected_answer": "After creating a recipe in RMS, select the target equipment group, assign the recipe, and confirm the application to push the parameter set to the equipment.",
+    "expected_sources": ["Manual - Mapping Parameters_ Creating Recipe and Applying Recipe.docx"]
+  },
+  {
+    "question": "What is the difference between recipe creation and parameter mapping in RMS?",
+    "expected_answer": "Recipe creation defines the overall recipe name and target equipment group. Parameter mapping is a subsequent step where each recipe parameter is linked to a specific equipment parameter.",
+    "expected_sources": ["Manual - Mapping Parameters_ Creating Recipe and Applying Recipe.docx"]
+  },
+  {
+    "question": "What is EIF in the context of RMS?",
+    "expected_answer": "EIF stands for Equipment Interface. It handles communication between RMS and physical equipment, translating recipe parameters into equipment-readable commands.",
+    "expected_sources": [
+      "Manual - Simulating EIF Download RMS Simulator.docx",
+      "Manual - Simulating EIF Validation in RMS Simulator.docx"
+    ]
+  },
+  {
+    "question": "How do I simulate an EIF download in the RMS Simulator?",
+    "expected_answer": "Open the RMS Simulator, select the target equipment group, choose a recipe, and trigger the EIF download simulation to verify parameter mapping.",
+    "expected_sources": ["Manual - Simulating EIF Download RMS Simulator.docx"]
+  },
+  {
+    "question": "What is the purpose of EIF download simulation in RMS?",
+    "expected_answer": "EIF download simulation verifies that parameter values in a recipe are correctly translated into equipment commands before a real download is performed on physical equipment.",
+    "expected_sources": ["Manual - Simulating EIF Download RMS Simulator.docx"]
+  },
+  {
+    "question": "How do I configure the RMS Simulator for EIF download testing?",
+    "expected_answer": "In the RMS Simulator, select the equipment group and recipe to test, configure the simulation parameters to match the target equipment, then run the EIF download simulation.",
+    "expected_sources": ["Manual - Simulating EIF Download RMS Simulator.docx"]
   },
   {
     "question": "What is EIF validation and how do I run it in the simulator?",
-    "expected_answer": "EIF validation checks that the parameter mapping between RMS and equipment is correct. In the RMS Simulator, select the equipment and recipe, then run EIF validation to check for errors."
+    "expected_answer": "EIF validation checks that the parameter mapping between RMS and equipment is correct. In the RMS Simulator, select the equipment and recipe, then run EIF validation to check for errors.",
+    "expected_sources": ["Manual - Simulating EIF Validation in RMS Simulator.docx"]
+  },
+  {
+    "question": "What types of errors can EIF validation detect?",
+    "expected_answer": "EIF validation can detect mismatched parameter types, missing required parameters, out-of-range values, and incorrect mappings between recipe parameters and equipment interface fields.",
+    "expected_sources": ["Manual - Simulating EIF Validation in RMS Simulator.docx"]
+  },
+  {
+    "question": "How do I interpret EIF validation results in the RMS Simulator?",
+    "expected_answer": "After running EIF validation, the simulator displays a results panel listing each parameter with a pass or fail status. Failed parameters show an error description indicating the mismatch or invalid value.",
+    "expected_sources": ["Manual - Simulating EIF Validation in RMS Simulator.docx"]
+  },
+  {
+    "question": "What should I do if EIF validation fails in the RMS Simulator?",
+    "expected_answer": "Review the error details for each failed parameter in the validation results, correct the parameter mapping or value in the recipe, then re-run EIF validation until all parameters pass.",
+    "expected_sources": ["Manual - Simulating EIF Validation in RMS Simulator.docx"]
   }
 ]

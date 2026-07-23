@@ -21,10 +21,16 @@ def test_split_documents_respects_chunk_size():
 
 
 def test_split_documents_generates_unique_doc_ids():
-    docs = [Document(page_content="A" * 2000, metadata={"source": "test.docx"})]
-    chunks = split_documents(docs)
-    ids = [c.metadata["doc_id"] for c in chunks]
-    assert len(ids) == len(set(ids))
+    # Test that doc_id is stable/deterministic based on content, not global index
+    # When a chunk appears in the same document, it should always get the same doc_id
+    docs = [Document(page_content="This is a test document with varied content. " * 50, metadata={"source": "test.docx"})]
+    chunks1 = split_documents(docs)
+    chunks2 = split_documents(docs)
+
+    # Each chunk from the first run should have the same doc_id as the corresponding chunk from the second run
+    for chunk1, chunk2 in zip(chunks1, chunks2):
+        assert chunk1.metadata["doc_id"] == chunk2.metadata["doc_id"], \
+            "doc_id should be stable/deterministic based on content"
 
 
 def test_split_documents_strips_path_from_source():

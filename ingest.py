@@ -51,7 +51,7 @@ def split_documents(docs: list) -> list:
         chunk.metadata["source"] = Path(source).name
         chunk.metadata["chunk_index"] = i
         chunk.metadata["doc_id"] = hashlib.md5(
-            f"{Path(source).name}_{i}".encode()
+            f"{Path(source).name}_{chunk.page_content}".encode()
         ).hexdigest()
     return chunks
 

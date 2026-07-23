@@ -27,9 +27,9 @@ def test_graph_retrieval_path_end_to_end(mock_get_retriever, mock_get_llm):
     mock_get_retriever.return_value = mock_retriever
 
     mock_llm = MagicMock()
+    # 2 LLM calls: router then generator (grade_documents removed from active graph path)
     mock_llm.invoke.side_effect = [
         MagicMock(content='{"route": "retrieve"}'),
-        MagicMock(content='{"relevant": "yes"}'),
         MagicMock(content="To create an EQP group, follow these steps..."),
     ]
     mock_get_llm.return_value = mock_llm
@@ -61,17 +61,18 @@ def test_graph_direct_path_end_to_end(mock_get_llm):
 
 @patch("nodes.get_llm")
 @patch("nodes.get_retriever")
-def test_graph_falls_back_to_retrieved_docs_when_all_graded_irrelevant(mock_get_retriever, mock_get_llm):
+def test_graph_passes_all_retrieved_docs_to_generate(mock_get_retriever, mock_get_llm):
+    """Retriever output goes directly to generate — no grading filter in the path."""
     mock_retriever = MagicMock()
     mock_retriever.invoke.return_value = [
-        Document(page_content="unrelated content", metadata={"source": "manual.docx"})
+        Document(page_content="chunk one", metadata={"source": "manual.docx"}),
+        Document(page_content="chunk two", metadata={"source": "manual.docx"}),
     ]
     mock_get_retriever.return_value = mock_retriever
 
     mock_llm = MagicMock()
     mock_llm.invoke.side_effect = [
         MagicMock(content='{"route": "retrieve"}'),
-        MagicMock(content='{"relevant": "no"}'),
         MagicMock(content="I don't have enough information in the manuals to answer that."),
     ]
     mock_get_llm.return_value = mock_llm
@@ -79,6 +80,5 @@ def test_graph_falls_back_to_retrieved_docs_when_all_graded_irrelevant(mock_get_
     graph = build_graph()
     result = graph.invoke(initial_state("What is the weather today?"))
 
-    # Grader rejected everything → fallback returns all retrieved docs
-    assert len(result["documents"]) == 1
+    assert len(result["documents"]) == 2
     assert result["answer"] != ""

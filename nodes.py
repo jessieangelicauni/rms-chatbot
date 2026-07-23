@@ -9,7 +9,7 @@ from prompts import DIRECT_PROMPT, GRADER_PROMPT, RAG_PROMPT, ROUTER_PROMPT
 
 COLLECTION_NAME = "rms_manuals"
 CHROMA_PATH = "./chroma_db"
-TOP_K = 4
+TOP_K = 8
 
 _retriever = None
 
@@ -27,7 +27,13 @@ def get_retriever():
             embedding_function=embeddings,
             persist_directory=CHROMA_PATH,
         )
-        _retriever = db.as_retriever(search_kwargs={"k": TOP_K})
+        # MMR (Maximum Marginal Relevance) retrieves diverse chunks instead of
+        # the N most similar — avoids returning redundant header/metadata chunks
+        # while missing actual procedure steps further in the document.
+        _retriever = db.as_retriever(
+            search_type="mmr",
+            search_kwargs={"k": TOP_K, "fetch_k": 20},
+        )
     return _retriever
 
 

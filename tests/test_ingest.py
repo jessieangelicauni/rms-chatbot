@@ -1,0 +1,37 @@
+from langchain_core.documents import Document
+from ingest import split_documents, CHUNK_SIZE, CHUNK_OVERLAP
+
+
+def test_split_documents_adds_required_metadata():
+    docs = [Document(page_content="A" * 2000, metadata={"source": "/path/to/manual.docx"})]
+    chunks = split_documents(docs)
+    assert len(chunks) > 1
+    for chunk in chunks:
+        assert chunk.metadata["source"] == "manual.docx"
+        assert "chunk_index" in chunk.metadata
+        assert "doc_id" in chunk.metadata
+
+
+def test_split_documents_respects_chunk_size():
+    long_text = "word " * 300
+    docs = [Document(page_content=long_text, metadata={"source": "test.docx"})]
+    chunks = split_documents(docs)
+    for chunk in chunks:
+        assert len(chunk.page_content) <= CHUNK_SIZE + CHUNK_OVERLAP
+
+
+def test_split_documents_generates_unique_doc_ids():
+    docs = [Document(page_content="A" * 2000, metadata={"source": "test.docx"})]
+    chunks = split_documents(docs)
+    ids = [c.metadata["doc_id"] for c in chunks]
+    assert len(ids) == len(set(ids))
+
+
+def test_split_documents_strips_path_from_source():
+    docs = [Document(
+        page_content="content " * 50,
+        metadata={"source": "C:\\Users\\user\\docs\\Manual - EQP Group.docx"},
+    )]
+    chunks = split_documents(docs)
+    for chunk in chunks:
+        assert chunk.metadata["source"] == "Manual - EQP Group.docx"

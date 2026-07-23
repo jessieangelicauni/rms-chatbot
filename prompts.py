@@ -12,8 +12,10 @@ Respond with JSON only: {{"route": "retrieve"}} or {{"route": "direct"}}"""
 )
 
 GRADER_PROMPT = PromptTemplate.from_template(
-    """You are grading whether a document chunk is relevant to a question.
-Be strict — only mark relevant if the chunk directly addresses the question.
+    """You are checking if a document chunk is about the same topic as the question.
+
+Answer "yes" if the chunk discusses the topic in any way, even partially.
+Answer "no" ONLY if the chunk is completely unrelated to the topic.
 
 Question: {question}
 Document chunk: {document}
@@ -22,11 +24,14 @@ Respond with JSON only: {{"relevant": "yes"}} or {{"relevant": "no"}}"""
 
 RAG_PROMPT = ChatPromptTemplate.from_messages([
     ("system", """You are a helpful assistant for the RMS (Recipe Management System).
-Answer the user's question using ONLY the provided context from the RMS manuals.
-If the context does not contain enough information to answer, say so clearly — do not guess or fabricate steps.
+Answer the user's question using the provided context from the RMS manuals.
+If the context does not contain the specific information needed, respond with:
+"I don't have enough information in the loaded manuals to answer this precisely."
+Do NOT ask the user to find or provide documents — the system handles retrieval automatically.
+Do NOT fabricate steps that are not in the context.
 
 Be concise and structured. For procedural questions, use numbered steps.
-Reference the source document when relevant (e.g., "According to the EIF manual...").
+Reference the source document when relevant (e.g., "According to the RMS UI Account manual...").
 
 Context:
 {context}

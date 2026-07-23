@@ -57,14 +57,14 @@ if prompt := st.chat_input("Ask a question..."):
         full_response = ""
         sources = []
 
-        for event in graph.stream(state, stream_mode=["messages", "values"]):
-            if "messages" in event:
-                chunk, _ = event["messages"]
+        for mode, data in graph.stream(state, stream_mode=["messages", "values"]):
+            if mode == "messages":
+                chunk, _ = data
                 if hasattr(chunk, "content") and chunk.content:
                     full_response += chunk.content
                     response_placeholder.markdown(full_response + "▌")
-            if "values" in event:
-                docs = event["values"].get("documents", [])
+            elif mode == "values":
+                docs = data.get("documents", [])
                 if docs:
                     sources = list({
                         doc.metadata.get("source", "unknown")

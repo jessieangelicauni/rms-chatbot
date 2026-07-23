@@ -61,7 +61,7 @@ def test_graph_direct_path_end_to_end(mock_get_llm):
 
 @patch("nodes.get_llm")
 @patch("nodes.get_retriever")
-def test_graph_generates_with_empty_docs_when_all_graded_irrelevant(mock_get_retriever, mock_get_llm):
+def test_graph_falls_back_to_retrieved_docs_when_all_graded_irrelevant(mock_get_retriever, mock_get_llm):
     mock_retriever = MagicMock()
     mock_retriever.invoke.return_value = [
         Document(page_content="unrelated content", metadata={"source": "manual.docx"})
@@ -79,5 +79,6 @@ def test_graph_generates_with_empty_docs_when_all_graded_irrelevant(mock_get_ret
     graph = build_graph()
     result = graph.invoke(initial_state("What is the weather today?"))
 
-    assert result["documents"] == []
-    assert "don't have enough information" in result["answer"]
+    # Grader rejected everything → fallback returns all retrieved docs
+    assert len(result["documents"]) == 1
+    assert result["answer"] != ""

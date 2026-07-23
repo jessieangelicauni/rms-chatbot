@@ -78,13 +78,15 @@ def test_grade_documents_keeps_relevant(mock_get_llm):
 
 
 @patch("nodes.get_llm")
-def test_grade_documents_empty_when_all_irrelevant(mock_get_llm):
+def test_grade_documents_falls_back_to_all_when_all_irrelevant(mock_get_llm):
     mock_llm = MagicMock()
     mock_llm.invoke.return_value = llm_response('{"relevant": "no"}')
     mock_get_llm.return_value = mock_llm
-    docs = [Document(page_content="irrelevant", metadata={})]
+    docs = [Document(page_content="content", metadata={})]
     result = grade_documents(make_state(documents=docs))
-    assert result["documents"] == []
+    # When the grader rejects everything, fall back to all retrieved docs
+    # so generation always has context to work with.
+    assert result["documents"] == docs
 
 
 @patch("nodes.get_llm")

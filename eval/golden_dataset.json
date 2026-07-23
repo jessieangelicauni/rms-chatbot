@@ -1,105 +1,105 @@
 [
   {
-    "question": "What steps are needed to create an RMS UI account?",
-    "expected_answer": "An administrator navigates to user management in RMS, creates a new user record, assigns a role and equipment group access, then saves the account.",
-    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
+    "question": "How do I add authorization to access the Equipment Group Menu?",
+    "expected_answer": "In the Equipment Group Menu, you need to add your own authorization using 2 authorizations via the getUserAuthList API. User Authority is stored in RMSCMN_FACTOVARMS_LGES.TB_EGN_USR_MST and Management Group Authority is stored in RMSPLUS_FACTOVARMS_LGES.TB_RMS_MGR_GROUP_AUTH_INFO. To verify, go to Standard Info > Management Group — if your name appears on the list, authorization is complete.",
+    "expected_sources": ["Manual - Creating EQP Group _ Equipment and Parameters.docx"]
   },
   {
-    "question": "What user roles are available in the RMS UI?",
-    "expected_answer": "The RMS UI provides roles such as Administrator, Engineer, and Operator. Each role controls which features and equipment groups the user can access.",
-    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
+    "question": "How do I add an equipment group in RMS?",
+    "expected_answer": "Go to Standard Info > Management Group. Verify your authorization appears on the list. Press the plus (+) icon on the table, fill in the required information, and click the Action Save button. This creates a record in RMSPLUS_FACTOVARMS_LGES.TB_COM_EQUIP_GROUP_INFO.",
+    "expected_sources": ["Manual - Creating EQP Group _ Equipment and Parameters.docx"]
   },
   {
-    "question": "How do I assign equipment group access to an RMS UI user?",
-    "expected_answer": "In the user management section, open the user record, navigate to equipment group permissions, select the groups the user should access, and save the changes.",
-    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
-  },
-  {
-    "question": "What information is required to set up a new RMS UI account?",
-    "expected_answer": "A new RMS UI account requires a username, password, assigned role, and at least one equipment group assignment before the account can be saved.",
-    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
-  },
-  {
-    "question": "How do I create an equipment group in RMS?",
-    "expected_answer": "To create an equipment group in RMS, navigate to the Equipment Groups section, click New, enter the group name and description, add equipment members, and save.",
+    "question": "How do I add equipment to RMS?",
+    "expected_answer": "To add new equipment you must manually insert a record into the database table RMSPLUS_FACTOVARMS_LGES.TB_RMS_EQUIPMENT_MST. The critical fields are FACILITY_CODE, EQUIPMENT_ID, EQUIPMENT_GROUP_ID, and EQUIPMENT_NAME. The EQUIPMENT_NAME field uses a language code prefix (e.g., en-US\\, ko-KR\\) to support multiple localizations, which is automatically processed by the backend.",
     "expected_sources": ["Manual - Creating EQP Group _ Equipment and Parameters.docx"]
   },
   {
     "question": "How do I add parameters to an equipment group?",
-    "expected_answer": "Open the equipment group in RMS, navigate to the Parameters section, click Add Parameter, define the parameter name, type, and default value, then save the group.",
+    "expected_answer": "Go to Standard Info > Parameter > Parameter. Select the correct Plant, Factory, Facility, Management Group, and Equipment Group, then click Search. Press the plus (+) icon on the right side of the table, insert the data into the table, and click Save on the bottom right side of the table.",
     "expected_sources": ["Manual - Creating EQP Group _ Equipment and Parameters.docx"]
   },
   {
-    "question": "What is an equipment group used for in RMS?",
-    "expected_answer": "An equipment group in RMS organises related equipment under a single entity so that recipes and parameter sets can be applied consistently across all members of the group.",
-    "expected_sources": ["Manual - Creating EQP Group _ Equipment and Parameters.docx"]
+    "question": "How do I create an RMS UI account?",
+    "expected_answer": "Insert a record into RMSCMN_FACTOVARMS_LGES.TB_EGN_USR_MST with the required fields: USER_ID, USER_NAME (with language code prefix, e.g., ko-KR\\name|en-US\\name), USER_PASSWORD (SHA-512 hashed), FACTORY_CODE, DEPARTMENT_CODE, and DEFAULT_LANGUAGE_CODE. The provided hash corresponds to the default password rms1234567890. You must reset the password on first login.",
+    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
   },
   {
-    "question": "How do I add equipment to an existing equipment group?",
-    "expected_answer": "Open the target equipment group in RMS, navigate to the Members section, click Add Equipment, select the equipment from the list, and save the group.",
-    "expected_sources": ["Manual - Creating EQP Group _ Equipment and Parameters.docx"]
+    "question": "How do I add authorization to a newly created RMS UI account?",
+    "expected_answer": "Go to System > System Management > Authority User Registration. Search for the username, select the authority name for the user and set it as Developer (개발자), check the necessary facilities that the account needs, and press Save.",
+    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
   },
   {
-    "question": "How do I create a new recipe in RMS?",
-    "expected_answer": "Navigate to the Recipe section in RMS, click New Recipe, enter the recipe name and description, select the target equipment group, define the parameters, and save.",
+    "question": "How do I reset the password for a new RMS UI account?",
+    "expected_answer": "On the RMS UI login page, press the Forgot Password button, fill in the form, and then try logging in with the new password. If you followed the account creation steps, the initial password is rms1234567890 — use that to set a new password.",
+    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
+  },
+  {
+    "question": "What data fields are required to create an RMS UI account?",
+    "expected_answer": "An RMS UI account requires: USER_ID, USER_NAME (with language code prefix format ko-KR\\name|en-US\\name), USER_PASSWORD (SHA-512 hashed), FACTORY_CODE, DEPARTMENT_CODE, and DEFAULT_LANGUAGE_CODE. These are inserted directly into RMSCMN_FACTOVARMS_LGES.TB_EGN_USR_MST.",
+    "expected_sources": ["Manual - Creating RMS UI Account.docx"]
+  },
+  {
+    "question": "How do I map parameters to equipment in RMS?",
+    "expected_answer": "Parameter mapping is recorded in RMSPLUS_FACTOVARMS_LGES.TB_RMS_EQUIPMENT_PARAM_INFO. Insert records linking each PARAMETER_ID to an EQUIPMENT_ID with the corresponding EQUIPMENT_PARAMETER_ID, FACILITY_CODE, and GRADE_CODE. After insertion, the mapping is visible in Standard Info > Parameter > Equipment Parameter Mapping.",
     "expected_sources": ["Manual - Mapping Parameters_ Creating Recipe and Applying Recipe.docx"]
   },
   {
-    "question": "How do I map parameters when creating a recipe?",
-    "expected_answer": "In RMS, open the recipe, navigate to the parameter mapping section, link each recipe parameter to the corresponding equipment parameter, then validate and save.",
+    "question": "How do I create a recipe in RMS?",
+    "expected_answer": "Go to Standard Info > Recipe > Recipe Reg. First ensure the Product Class is registered in RMSPLUS_FACTOVARMS_LGES.TB_COM_MGRGRP_PRODCLASS_INFO for your management group. Search the relevant recipe and group, make sure to fill the correct Group and Product ID, fill all the required parameters, and click Save. Note the Recipe ID as it is needed when applying the recipe.",
     "expected_sources": ["Manual - Mapping Parameters_ Creating Recipe and Applying Recipe.docx"]
   },
   {
-    "question": "How do I apply a recipe to equipment?",
-    "expected_answer": "After creating a recipe in RMS, select the target equipment group, assign the recipe, and confirm the application to push the parameter set to the equipment.",
+    "question": "How do I apply a recipe to equipment in RMS?",
+    "expected_answer": "First activate the Operator Flag by inserting OPERATOR_USED_FLAG code items into RMSCMN_FACTOVARMS_LGES.TB_EGN_CODE_ITEM_INFO. Then go to Standard Info > Recipe > Recipe Spec Apply, fill in the fields (check the All box to search all date ranges), click Search, check the Use Submit box on the desired recipe row, and click Save. Each equipment can have different recipes for different products, but a single product can only have one recipe per equipment.",
     "expected_sources": ["Manual - Mapping Parameters_ Creating Recipe and Applying Recipe.docx"]
   },
   {
-    "question": "What is the difference between recipe creation and parameter mapping in RMS?",
-    "expected_answer": "Recipe creation defines the overall recipe name and target equipment group. Parameter mapping is a subsequent step where each recipe parameter is linked to a specific equipment parameter.",
+    "question": "What happens if the Product Class is not registered before creating a recipe?",
+    "expected_answer": "If the Product Class is not registered in RMSPLUS_FACTOVARMS_LGES.TB_COM_MGRGRP_PRODCLASS_INFO for your management group, you will receive a warning when trying to create the recipe. You must insert the class code into that table before proceeding with recipe creation.",
     "expected_sources": ["Manual - Mapping Parameters_ Creating Recipe and Applying Recipe.docx"]
   },
   {
-    "question": "What is EIF in the context of RMS?",
-    "expected_answer": "EIF stands for Equipment Interface. It handles communication between RMS and physical equipment, translating recipe parameters into equipment-readable commands.",
+    "question": "What EIF request command is used for recipe download simulation and what are the key parameters?",
+    "expected_answer": "The EIF request command is LGES/EIF_Request_RecipeDownload. The key parameters are LOT_ID (batch ID), EQUIPMENT_ID (machine ID), PRODUCT_SPECIFICATION_ID (product ID), PRODUCT_SPECIFICATION_VERSION (recipe version), and PARAMETER_LIST. Each entry in PARAMETER_LIST contains EQUIPMENT_PARAMETER_ID, REQUEST_VALUE, and PARAMETER_FLAG (Y to include the parameter, N to exclude it).",
+    "expected_sources": ["Manual - Simulating EIF Download RMS Simulator.docx"]
+  },
+  {
+    "question": "What are the possible error results for EIF recipe download?",
+    "expected_answer": "The possible results for EIF recipe download are: OK (Validation OK), 7. NO RECIPEID (no registered Recipe in RMS), 5. NO PRODUCT (Product info cannot be verified — caused by empty LOT_ID and PRODUCT_SPECIFICATION_ID), 18. DISABLE D/W Online Local (equipment is in Online Local mode), 2. INVALID EQPID (no equipment info), 6. ABNORMAL TAGID (no Parameter mapping info), and 8. NOT EQUAP PARA. COUNT (parameter count mismatch). All errors except Invalid Equipment ID are shown in Download History in the RMS Frontend Report.",
+    "expected_sources": ["Manual - Simulating EIF Download RMS Simulator.docx"]
+  },
+  {
+    "question": "How do I trigger the DISABLE D/W Online Local error in EIF download simulation?",
+    "expected_answer": "To trigger the DISABLE D/W (Online Local) error, update the equipment's RMS mode to Online Local by running: UPDATE RMSPLUS_FACTOVARMS_LGES.TB_RMS_EQUIPMENT_MST SET RMS_MODE_CODE='2' WHERE FACILITY_CODE='ABA' AND EQUIPMENT_ID='[equipment_id]'. This sets the equipment to Online Local mode, which causes the download to be disabled.",
+    "expected_sources": ["Manual - Simulating EIF Download RMS Simulator.docx"]
+  },
+  {
+    "question": "What does PARAMETER_FLAG mean in an EIF request?",
+    "expected_answer": "PARAMETER_FLAG is an indicator in each parameter entry of the PARAMETER_LIST. Y means the parameter is active and should be included in the validation or download process. N means the parameter should not be included.",
     "expected_sources": [
       "Manual - Simulating EIF Download RMS Simulator.docx",
       "Manual - Simulating EIF Validation in RMS Simulator.docx"
     ]
   },
   {
-    "question": "How do I simulate an EIF download in the RMS Simulator?",
-    "expected_answer": "Open the RMS Simulator, select the target equipment group, choose a recipe, and trigger the EIF download simulation to verify parameter mapping.",
-    "expected_sources": ["Manual - Simulating EIF Download RMS Simulator.docx"]
-  },
-  {
-    "question": "What is the purpose of EIF download simulation in RMS?",
-    "expected_answer": "EIF download simulation verifies that parameter values in a recipe are correctly translated into equipment commands before a real download is performed on physical equipment.",
-    "expected_sources": ["Manual - Simulating EIF Download RMS Simulator.docx"]
-  },
-  {
-    "question": "How do I configure the RMS Simulator for EIF download testing?",
-    "expected_answer": "In the RMS Simulator, select the equipment group and recipe to test, configure the simulation parameters to match the target equipment, then run the EIF download simulation.",
-    "expected_sources": ["Manual - Simulating EIF Download RMS Simulator.docx"]
-  },
-  {
-    "question": "What is EIF validation and how do I run it in the simulator?",
-    "expected_answer": "EIF validation checks that the parameter mapping between RMS and equipment is correct. In the RMS Simulator, select the equipment and recipe, then run EIF validation to check for errors.",
+    "question": "How do I set up the RMS Engine for EIF validation simulation?",
+    "expected_answer": "In IntelliJ, go to RMSServerApplication > Edit Configurations > Build and run. Enter your credentials in the third row using CLI arguments including -DProcessId. Note that RMS_ENGN_LGES uses MSSQL and RMS_ENGN_LGES_ORA uses Oracle. Then select the correct database in application.properties by commenting or uncommenting the relevant server configuration, and run the Spring Boot backend.",
     "expected_sources": ["Manual - Simulating EIF Validation in RMS Simulator.docx"]
   },
   {
-    "question": "What types of errors can EIF validation detect?",
-    "expected_answer": "EIF validation can detect mismatched parameter types, missing required parameters, out-of-range values, and incorrect mappings between recipe parameters and equipment interface fields.",
+    "question": "How do I run the RMS Simulator?",
+    "expected_answer": "The RMS Simulator requires JDK 8u202. Run it using the command: java -jar rms-client-0.0.1-SNAPSHOT.war --spring.config.location=./application_external.properties --server.port=8080 --server.type=DEV from the root directory of the files. Then connect to the Solace Queue by accessing the EIF-RMS Simulator, copying the connection CSV, adjusting the connection ID based on your DProcessId credentials, and pressing the Connection button.",
     "expected_sources": ["Manual - Simulating EIF Validation in RMS Simulator.docx"]
   },
   {
-    "question": "How do I interpret EIF validation results in the RMS Simulator?",
-    "expected_answer": "After running EIF validation, the simulator displays a results panel listing each parameter with a pass or fail status. Failed parameters show an error description indicating the mismatch or invalid value.",
+    "question": "What are the possible error results for EIF recipe validation?",
+    "expected_answer": "The possible validation results are: OK (Validation OK), NG: SPEC OVER (parameter value deviates from recipe spec — above USL or below LSL), NG: INVALID EQPID (no equipment info), NG: NO PARAMETERS (no parameter info uploaded), NG: ABNORMAL TAGID (no parameter mapping info for the EIF tag), and NG: NOT EQUAL PARA. COUNT (parameter count mismatch between request and recipe). All errors except Invalid Equipment ID are shown in Validation History in the RMS Frontend Report.",
     "expected_sources": ["Manual - Simulating EIF Validation in RMS Simulator.docx"]
   },
   {
-    "question": "What should I do if EIF validation fails in the RMS Simulator?",
-    "expected_answer": "Review the error details for each failed parameter in the validation results, correct the parameter mapping or value in the recipe, then re-run EIF validation until all parameters pass.",
+    "question": "What should I do if I get error code 99 when running EIF simulation?",
+    "expected_answer": "Error code 99 means the system failed to generate an ID. You need to add your FACILITY_CODE to the TB_RMS_ID_INFO table (FactovaRMS_LGES.RMSPLUS.TB_RMS_ID_INFO). Insert a record with the FACILITY_CODE, ID_TYPE_CODE set to SV_UPLOAD_NO, the required ID_FORMAT_VALUE, SEQ_FORMAT_VALUE, CURRENT_ID, CURRENT_SEQ, and ID_DESC. This is required because the Generate ID function uses SV_UPLOAD_NO to generate IDs.",
     "expected_sources": ["Manual - Simulating EIF Validation in RMS Simulator.docx"]
   }
 ]

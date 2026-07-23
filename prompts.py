@@ -1,4 +1,4 @@
-from langchain_core.prompts import PromptTemplate, ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder, PromptTemplate
 
 
 ROUTER_PROMPT = PromptTemplate.from_template(
@@ -34,18 +34,14 @@ Be concise and structured. For procedural questions, use numbered steps.
 Reference the source document when relevant (e.g., "According to the RMS UI Account manual...").
 
 Context:
-{context}
-
-Chat History:
-{chat_history}"""),
+{context}"""),
+    MessagesPlaceholder(variable_name="chat_history", optional=True),
     ("human", "{question}"),
 ])
 
 DIRECT_PROMPT = ChatPromptTemplate.from_messages([
     ("system", """You are a helpful RMS assistant. Respond naturally to the user's message.
-If they seem to be asking about RMS features, gently redirect them to ask a specific question.
-
-Chat History:
-{chat_history}"""),
+If they seem to be asking about RMS features, gently redirect them to ask a specific question."""),
+    MessagesPlaceholder(variable_name="chat_history", optional=True),
     ("human", "{question}"),
 ])

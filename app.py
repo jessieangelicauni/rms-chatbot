@@ -59,10 +59,14 @@ if prompt := st.chat_input("Ask a question..."):
 
         for mode, data in graph.stream(state, stream_mode=["messages", "values"]):
             if mode == "messages":
-                chunk, _ = data
-                if hasattr(chunk, "content") and chunk.content:
-                    full_response += chunk.content
-                    response_placeholder.markdown(full_response + "▌")
+                chunk, metadata = data
+                # Only stream output from generation nodes — the router and grader
+                # also emit LLM messages that must not appear in the chat UI.
+                node = metadata.get("langgraph_node", "")
+                if node in ("generate", "generate_direct"):
+                    if hasattr(chunk, "content") and chunk.content:
+                        full_response += chunk.content
+                        response_placeholder.markdown(full_response + "▌")
             elif mode == "values":
                 docs = data.get("documents", [])
                 if docs:

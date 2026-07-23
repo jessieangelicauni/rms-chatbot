@@ -3,7 +3,7 @@ from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage, AIMessage
 from nodes import (
     route_query, grade_documents, generate, generate_direct,
-    _format_chat_history, _format_context,
+    _get_recent_messages, _format_context,
 )
 
 
@@ -84,8 +84,6 @@ def test_grade_documents_falls_back_to_all_when_all_irrelevant(mock_get_llm):
     mock_get_llm.return_value = mock_llm
     docs = [Document(page_content="content", metadata={})]
     result = grade_documents(make_state(documents=docs))
-    # When the grader rejects everything, fall back to all retrieved docs
-    # so generation always has context to work with.
     assert result["documents"] == docs
 
 
@@ -99,20 +97,20 @@ def test_grade_documents_keeps_doc_on_bad_json(mock_get_llm):
     assert len(result["documents"]) == 1
 
 
-def test_format_chat_history_truncates_to_last_6():
+def test_get_recent_messages_truncates_to_last_6():
     messages = [HumanMessage(content=f"q{i}") for i in range(10)]
-    result = _format_chat_history(messages)
-    assert "q9" in result
-    assert "q4" in result
-    assert "q3" not in result
-    assert "q0" not in result
+    result = _get_recent_messages(messages)
+    assert len(result) == 6
+    assert result[-1].content == "q9"
+    assert result[0].content == "q4"
 
 
-def test_format_chat_history_formats_roles():
+def test_get_recent_messages_returns_all_when_under_limit():
     messages = [HumanMessage(content="hi"), AIMessage(content="hello")]
-    result = _format_chat_history(messages)
-    assert "Human: hi" in result
-    assert "Assistant: hello" in result
+    result = _get_recent_messages(messages)
+    assert len(result) == 2
+    assert result[0].content == "hi"
+    assert result[1].content == "hello"
 
 
 def test_format_context_no_docs():

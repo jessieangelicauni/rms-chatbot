@@ -27,9 +27,8 @@ def get_retriever():
             embedding_function=embeddings,
             persist_directory=CHROMA_PATH,
         )
-        # MMR (Maximum Marginal Relevance) retrieves diverse chunks instead of
-        # the N most similar — avoids returning redundant header/metadata chunks
-        # while missing actual procedure steps further in the document.
+        # MMR retrieves diverse chunks instead of the N most similar,
+        # avoiding redundant header/metadata chunks while missing procedure steps.
         _retriever = db.as_retriever(
             search_type="mmr",
             search_kwargs={"k": TOP_K, "fetch_k": 20},
@@ -38,9 +37,12 @@ def get_retriever():
 
 
 def _parse_json(text: str) -> dict:
-    """Parse JSON from LLM output, stripping markdown code fences if present."""
     cleaned = re.sub(r"```(?:json)?\s*|\s*```", "", text).strip()
     return json.loads(cleaned)
+
+
+def _get_recent_messages(messages: list, limit: int = 6) -> list:
+    return messages[-limit:] if len(messages) > limit else list(messages)
 
 
 def route_query(state: dict) -> dict:
@@ -86,17 +88,6 @@ def grade_documents(state: dict) -> dict:
     return {**state, "documents": relevant_docs}
 
 
-def _format_chat_history(messages: list) -> str:
-    recent = messages[-6:] if len(messages) > 6 else messages
-    lines = []
-    for msg in recent:
-        if isinstance(msg, HumanMessage):
-            lines.append(f"Human: {msg.content}")
-        elif isinstance(msg, AIMessage):
-            lines.append(f"Assistant: {msg.content}")
-    return "\n".join(lines)
-
-
 def _format_context(documents: list) -> str:
     if not documents:
         return "No relevant context found."
@@ -110,7 +101,7 @@ def generate(state: dict) -> dict:
     llm = get_llm(streaming=True)
     messages = RAG_PROMPT.format_messages(
         context=_format_context(state.get("documents", [])),
-        chat_history=_format_chat_history(state.get("messages", [])),
+        chat_history=_get_recent_messages(state.get("messages", [])),
         question=state["question"],
     )
     response = llm.invoke(messages)
@@ -120,7 +111,7 @@ def generate(state: dict) -> dict:
 def generate_direct(state: dict) -> dict:
     llm = get_llm(streaming=True)
     messages = DIRECT_PROMPT.format_messages(
-        chat_history=_format_chat_history(state.get("messages", [])),
+        chat_history=_get_recent_messages(state.get("messages", [])),
         question=state["question"],
     )
     response = llm.invoke(messages)

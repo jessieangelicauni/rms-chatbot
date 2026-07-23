@@ -11,17 +11,6 @@ Question: {question}
 Respond with JSON only: {{"route": "retrieve"}} or {{"route": "direct"}}"""
 )
 
-GRADER_PROMPT = PromptTemplate.from_template(
-    """You are checking if a document chunk is about the same topic as the question.
-
-Answer "yes" if the chunk discusses the topic in any way, even partially.
-Answer "no" ONLY if the chunk is completely unrelated to the topic.
-
-Question: {question}
-Document chunk: {document}
-Respond with JSON only: {{"relevant": "yes"}} or {{"relevant": "no"}}"""
-)
-
 RAG_PROMPT = ChatPromptTemplate.from_messages([
     ("system", """You are a helpful assistant for the RMS (Recipe Management System).
 Answer the user's question using the provided context from the RMS manuals.

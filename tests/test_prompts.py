@@ -1,20 +1,11 @@
 from langchain_core.messages import AIMessage, HumanMessage
 
-from prompts import DIRECT_PROMPT, GRADER_PROMPT, RAG_PROMPT, ROUTER_PROMPT
+from prompts import DIRECT_PROMPT, RAG_PROMPT, ROUTER_PROMPT
 
 
 def test_router_prompt_includes_question():
     result = ROUTER_PROMPT.format(question="How do I create an EQP group?")
     assert "How do I create an EQP group?" in result
-
-
-def test_grader_prompt_includes_question_and_document():
-    result = GRADER_PROMPT.format(
-        question="What is EIF?",
-        document="EIF stands for Equipment Interface.",
-    )
-    assert "What is EIF?" in result
-    assert "EIF stands for Equipment Interface." in result
 
 
 def test_rag_prompt_includes_context_and_question():

@@ -1,39 +1,32 @@
 import json
 import re
+from functools import lru_cache
 
 from langchain_community.vectorstores import Chroma
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import BaseMessage
 from langchain_ollama import ChatOllama, OllamaEmbeddings
 
-from prompts import DIRECT_PROMPT, GRADER_PROMPT, RAG_PROMPT, ROUTER_PROMPT
-
-COLLECTION_NAME = "rms_manuals"
-CHROMA_PATH = "./chroma_db"
-TOP_K = 8
-
-_retriever = None
+import config
+from prompts import DIRECT_PROMPT, RAG_PROMPT, ROUTER_PROMPT
+from state import RMSChatState
 
 
 def get_llm(streaming: bool = False) -> ChatOllama:
-    return ChatOllama(model="qwen2.5:7b", streaming=streaming)
+    return ChatOllama(model=config.LLM_MODEL, streaming=streaming)
 
 
+@lru_cache(maxsize=1)
 def get_retriever():
-    global _retriever
-    if _retriever is None:
-        embeddings = OllamaEmbeddings(model="nomic-embed-text")
-        db = Chroma(
-            collection_name=COLLECTION_NAME,
-            embedding_function=embeddings,
-            persist_directory=CHROMA_PATH,
-        )
-        # MMR retrieves diverse chunks instead of the N most similar,
-        # avoiding redundant header/metadata chunks while missing procedure steps.
-        _retriever = db.as_retriever(
-            search_type="mmr",
-            search_kwargs={"k": TOP_K, "fetch_k": 20},
-        )
-    return _retriever
+    embeddings = OllamaEmbeddings(model=config.EMBED_MODEL)
+    db = Chroma(
+        collection_name=config.COLLECTION_NAME,
+        embedding_function=embeddings,
+        persist_directory=config.CHROMA_PATH,
+    )
+    return db.as_retriever(
+        search_type="mmr",
+        search_kwargs={"k": config.TOP_K, "fetch_k": config.MMR_FETCH_K},
+    )
 
 
 def _parse_json(text: str) -> dict:
@@ -41,51 +34,9 @@ def _parse_json(text: str) -> dict:
     return json.loads(cleaned)
 
 
-def _get_recent_messages(messages: list, limit: int = 6) -> list:
+def _get_recent_messages(messages: list[BaseMessage]) -> list[BaseMessage]:
+    limit = config.CHAT_HISTORY_LIMIT
     return messages[-limit:] if len(messages) > limit else list(messages)
-
-
-def route_query(state: dict) -> dict:
-    llm = get_llm()
-    prompt_str = ROUTER_PROMPT.format(question=state["question"])
-    response = llm.invoke(prompt_str)
-    try:
-        result = _parse_json(response.content)
-        route = result.get("route", "retrieve")
-    except (json.JSONDecodeError, AttributeError, ValueError):
-        route = "retrieve"
-    if route not in ("retrieve", "direct"):
-        route = "retrieve"
-    return {**state, "route": route}
-
-
-def retrieve(state: dict) -> dict:
-    retriever = get_retriever()
-    docs = retriever.invoke(state["question"])
-    return {**state, "documents": docs}
-
-
-def grade_documents(state: dict) -> dict:
-    llm = get_llm()
-    relevant_docs = []
-    for doc in state["documents"]:
-        prompt_str = GRADER_PROMPT.format(
-            question=state["question"],
-            document=doc.page_content,
-        )
-        response = llm.invoke(prompt_str)
-        try:
-            result = _parse_json(response.content)
-            if result.get("relevant") == "yes":
-                relevant_docs.append(doc)
-        except (json.JSONDecodeError, AttributeError, ValueError):
-            relevant_docs.append(doc)
-    # If the grader rejected everything, fall back to all retrieved docs.
-    # A 7B local model is not reliable enough to be trusted when it filters
-    # out 100% of chunks — retrieval similarity is a stronger signal.
-    if not relevant_docs:
-        relevant_docs = state["documents"]
-    return {**state, "documents": relevant_docs}
 
 
 def _format_context(documents: list) -> str:
@@ -97,22 +48,37 @@ def _format_context(documents: list) -> str:
     )
 
 
-def generate(state: dict) -> dict:
-    llm = get_llm(streaming=True)
+def route_query(state: RMSChatState) -> dict:
+    response = get_llm().invoke(ROUTER_PROMPT.format(question=state["question"]))
+    try:
+        result = _parse_json(response.content)
+        route = result.get("route", "retrieve")
+    except (json.JSONDecodeError, AttributeError, ValueError):
+        route = "retrieve"
+    if route not in ("retrieve", "direct"):
+        route = "retrieve"
+    return {"route": route}
+
+
+def retrieve(state: RMSChatState) -> dict:
+    docs = get_retriever().invoke(state["question"])
+    return {"documents": docs}
+
+
+def generate(state: RMSChatState) -> dict:
     messages = RAG_PROMPT.format_messages(
         context=_format_context(state.get("documents", [])),
         chat_history=_get_recent_messages(state.get("messages", [])),
         question=state["question"],
     )
-    response = llm.invoke(messages)
-    return {**state, "answer": response.content}
+    response = get_llm(streaming=True).invoke(messages)
+    return {"answer": response.content}
 
 
-def generate_direct(state: dict) -> dict:
-    llm = get_llm(streaming=True)
+def generate_direct(state: RMSChatState) -> dict:
     messages = DIRECT_PROMPT.format_messages(
         chat_history=_get_recent_messages(state.get("messages", [])),
         question=state["question"],
     )
-    response = llm.invoke(messages)
-    return {**state, "answer": response.content}
+    response = get_llm(streaming=True).invoke(messages)
+    return {"answer": response.content}

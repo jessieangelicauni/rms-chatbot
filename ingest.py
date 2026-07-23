@@ -1,48 +1,33 @@
-"""Document ingestion pipeline for RMS Chatbot RAG system.
-
-This module loads .docx manuals, splits them into chunks, and stores them in
-ChromaDB for retrieval-augmented generation.
-
-Note: sentence_transformers is stubbed in sys.modules before importing
-langchain_text_splitters because the installed version of sentence_transformers
-triggers a broken torch DLL on this machine. We only use
-RecursiveCharacterTextSplitter (which does not need sentence_transformers).
-"""
-
 import hashlib
 import sys
 import types
 
-# Stub sentence_transformers so langchain_text_splitters can be imported
-# without triggering a torch DLL failure on this machine.
+# sentence_transformers triggers a broken torch DLL on this machine.
+# Stub it before langchain_text_splitters is imported to avoid the crash.
 if "sentence_transformers" not in sys.modules:
     sys.modules["sentence_transformers"] = types.ModuleType("sentence_transformers")
 
 from pathlib import Path
 
 from langchain_community.document_loaders import Docx2txtLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_ollama import OllamaEmbeddings
 from langchain_community.vectorstores import Chroma
+from langchain_ollama import OllamaEmbeddings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-CHUNK_SIZE = 1500
-CHUNK_OVERLAP = 200
-COLLECTION_NAME = "rms_manuals"
-CHROMA_PATH = "./chroma_db"
+import config
 
 
-def load_documents(manuals_dir: str) -> list:
+def load_documents(manuals_dir: str = config.MANUALS_DIR) -> list:
     docs = []
     for path in sorted(Path(manuals_dir).glob("*.docx")):
-        loader = Docx2txtLoader(str(path))
-        docs.extend(loader.load())
+        docs.extend(Docx2txtLoader(str(path)).load())
     return docs
 
 
 def split_documents(docs: list) -> list:
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=CHUNK_SIZE,
-        chunk_overlap=CHUNK_OVERLAP,
+        chunk_size=config.CHUNK_SIZE,
+        chunk_overlap=config.CHUNK_OVERLAP,
         separators=["\n\n", "\n", ". ", " ", ""],
     )
     chunks = splitter.split_documents(docs)
@@ -56,20 +41,21 @@ def split_documents(docs: list) -> list:
     return chunks
 
 
-def ingest(manuals_dir: str = "./data/manuals") -> None:
+def ingest(manuals_dir: str = config.MANUALS_DIR) -> None:
     print(f"Loading documents from {manuals_dir}...")
     docs = load_documents(manuals_dir)
     if not docs:
         print("No .docx files found.")
         return
+
     chunks = split_documents(docs)
     print(f"Split into {len(chunks)} chunks.")
 
-    embeddings = OllamaEmbeddings(model="nomic-embed-text")
+    embeddings = OllamaEmbeddings(model=config.EMBED_MODEL)
     db = Chroma(
-        collection_name=COLLECTION_NAME,
+        collection_name=config.COLLECTION_NAME,
         embedding_function=embeddings,
-        persist_directory=CHROMA_PATH,
+        persist_directory=config.CHROMA_PATH,
     )
 
     existing_ids = set(db.get()["ids"])

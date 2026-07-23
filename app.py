@@ -1,6 +1,7 @@
 import streamlit as st
 from langchain_core.messages import AIMessage, HumanMessage
 
+import config
 from graph import build_graph
 from state import RMSChatState
 
@@ -11,6 +12,15 @@ st.title("RMS Chatbot")
 @st.cache_resource
 def get_graph():
     return build_graph()
+
+
+def _to_lc_messages(session_messages: list) -> list:
+    """Convert Streamlit session messages to LangChain message objects."""
+    return [
+        HumanMessage(content=m["content"]) if m["role"] == "user"
+        else AIMessage(content=m["content"])
+        for m in session_messages
+    ]
 
 
 if "messages" not in st.session_state:
@@ -36,17 +46,8 @@ if prompt := st.chat_input("Ask a question..."):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        graph = get_graph()
-
-        lc_messages = []
-        for m in st.session_state.messages[:-1]:
-            if m["role"] == "user":
-                lc_messages.append(HumanMessage(content=m["content"]))
-            else:
-                lc_messages.append(AIMessage(content=m["content"]))
-
         state = RMSChatState(
-            messages=lc_messages,
+            messages=_to_lc_messages(st.session_state.messages[:-1]),
             question=prompt,
             documents=[],
             answer="",
@@ -57,13 +58,10 @@ if prompt := st.chat_input("Ask a question..."):
         full_response = ""
         sources = []
 
-        for mode, data in graph.stream(state, stream_mode=["messages", "values"]):
+        for mode, data in get_graph().stream(state, stream_mode=["messages", "values"]):
             if mode == "messages":
                 chunk, metadata = data
-                # Only stream output from generation nodes — the router and grader
-                # also emit LLM messages that must not appear in the chat UI.
-                node = metadata.get("langgraph_node", "")
-                if node in ("generate", "generate_direct"):
+                if metadata.get("langgraph_node") in config.STREAM_NODES:
                     if hasattr(chunk, "content") and chunk.content:
                         full_response += chunk.content
                         response_placeholder.markdown(full_response + "▌")
@@ -71,8 +69,7 @@ if prompt := st.chat_input("Ask a question..."):
                 docs = data.get("documents", [])
                 if docs:
                     sources = list({
-                        doc.metadata.get("source", "unknown")
-                        for doc in docs
+                        doc.metadata.get("source", "unknown") for doc in docs
                     })
 
         response_placeholder.markdown(full_response)

@@ -112,9 +112,9 @@ Each run appends one JSON entry:
   "top_k": 4,
   "thresholds": {...},
   "retrieval": {"recall_at_k": 0.857, "mrr": 0.792, "n": 20, ...},
-  "answer_relevancy": 0.831,
+  "answer_relevancy": 0.831,         // average across all test cases
   "answer_relevancy_pass": true,
-  "faithfulness": 0.714,
+  "faithfulness": 0.714,             // average across all test cases
   "faithfulness_pass": true,
   "overall_pass": true
 }

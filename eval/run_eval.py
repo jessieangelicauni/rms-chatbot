@@ -66,13 +66,16 @@ def run_graph(question: str, graph) -> dict:
     )
     result = graph.invoke(state)
     docs = result.get("documents", [])
+    seen: dict[str, bool] = {}
+    for doc in docs:
+        src = doc.metadata.get("source", "unknown")
+        if src not in seen:
+            seen[src] = True
     return {
         "question": question,
         "answer": result["answer"],
         "context_chunks": [doc.page_content for doc in docs],
-        "retrieved_sources": list(
-            {doc.metadata.get("source", "unknown") for doc in docs}
-        ),
+        "retrieved_sources": list(seen),
     }
 
 
@@ -111,6 +114,8 @@ def evaluate_retrieval(dataset: list, graph_results: list) -> dict | None:
 
 
 def evaluate_deepeval(graph_results: list, judge: OllamaJudge) -> tuple[float, float]:
+    if not graph_results:
+        return 0.0, 0.0
     from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
     from deepeval.test_case import LLMTestCase
 
@@ -181,7 +186,7 @@ def _print_log_history() -> None:
         f" {'Relevancy':>10} {'Faith':>6} {'Pass?':>6}"
     )
     print(header)
-    print("  " + "-" * (len(header) - 2))
+    print("  " + "-" * len(header))
     for line in lines:
         e = json.loads(line)
         ret = e.get("retrieval") or {}

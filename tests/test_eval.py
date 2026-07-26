@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+import config
 from eval.run_eval import OllamaJudge, evaluate_retrieval, run_graph
 
 
@@ -112,4 +113,30 @@ def test_run_graph_handles_empty_documents():
 def test_ollama_judge_model_name():
     with patch("eval.run_eval.ChatOllama"):
         judge = OllamaJudge()
-        assert judge.get_model_name() == "qwen2.5:7b"
+        assert judge.get_model_name() == config.LLM_MODEL
+
+
+# ── evaluate_deepeval ─────────────────────────────────────────────────────────
+
+
+def test_evaluate_deepeval_averages_scores():
+    from unittest.mock import patch, MagicMock
+
+    mock_relevancy = MagicMock()
+    mock_relevancy.score = 0.9
+
+    mock_faithfulness = MagicMock()
+    mock_faithfulness.score = 0.8
+
+    with patch("eval.run_eval.ChatOllama"), \
+         patch("deepeval.metrics.AnswerRelevancyMetric", return_value=mock_relevancy), \
+         patch("deepeval.metrics.FaithfulnessMetric", return_value=mock_faithfulness):
+        from eval.run_eval import OllamaJudge, evaluate_deepeval
+        judge = OllamaJudge()
+        results = [
+            {"question": "q1", "answer": "a1", "context_chunks": ["c1"], "retrieved_sources": []},
+            {"question": "q2", "answer": "a2", "context_chunks": ["c2"], "retrieved_sources": []},
+        ]
+        relevancy, faithfulness = evaluate_deepeval(results, judge)
+        assert relevancy == 0.9
+        assert faithfulness == 0.8

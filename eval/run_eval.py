@@ -105,7 +105,7 @@ def evaluate_retrieval(dataset: list, graph_results: list) -> dict | None:
     }
 
 
-# ── Layers 2 & 3: DeepEval ───────────────────────────────────────────────────
+# ── Layers 2, 3 & 4: DeepEval ────────────────────────────────────────────────
 
 
 def evaluate_deepeval(

@@ -4,6 +4,95 @@ import config
 from ingest import split_documents
 
 
+class FakeChromaDB:
+    """In-memory stand-in for the Chroma API surface ingest.py depends on."""
+
+    def __init__(self, initial=None):
+        self._store = dict(initial) if initial else {}
+
+    def get(self, where=None):
+        ids = []
+        metadatas = []
+        for doc_id, meta in self._store.items():
+            if where is None or all(meta.get(k) == v for k, v in where.items()):
+                ids.append(doc_id)
+                metadatas.append(meta)
+        return {"ids": ids, "metadatas": metadatas}
+
+    def delete(self, ids=None, where=None):
+        if ids is not None:
+            target_ids = ids
+        elif where is not None:
+            target_ids = self.get(where=where)["ids"]
+        else:
+            target_ids = list(self._store.keys())
+        for doc_id in target_ids:
+            self._store.pop(doc_id, None)
+
+    def add_documents(self, documents, ids):
+        for doc_id, doc in zip(ids, documents):
+            self._store[doc_id] = dict(doc.metadata)
+
+
+def _chunk(doc_id, source, content="content"):
+    return Document(page_content=content, metadata={"source": source, "doc_id": doc_id})
+
+
+def test_reconcile_source_adds_chunks_when_db_empty():
+    from ingest import reconcile_source
+
+    db = FakeChromaDB()
+    chunks = [_chunk("id1", "manual.docx"), _chunk("id2", "manual.docx")]
+
+    added, deleted = reconcile_source(db, "manual.docx", chunks)
+
+    assert added == 2
+    assert deleted == 0
+    assert set(db.get()["ids"]) == {"id1", "id2"}
+
+
+def test_reconcile_source_no_op_when_unchanged():
+    from ingest import reconcile_source
+
+    db = FakeChromaDB({"id1": {"source": "manual.docx"}})
+    chunks = [_chunk("id1", "manual.docx")]
+
+    added, deleted = reconcile_source(db, "manual.docx", chunks)
+
+    assert added == 0
+    assert deleted == 0
+    assert set(db.get()["ids"]) == {"id1"}
+
+
+def test_reconcile_source_replaces_changed_chunks():
+    from ingest import reconcile_source
+
+    db = FakeChromaDB({
+        "old1": {"source": "manual.docx"},
+        "old2": {"source": "manual.docx"},
+    })
+    chunks = [_chunk("new1", "manual.docx")]
+
+    added, deleted = reconcile_source(db, "manual.docx", chunks)
+
+    assert added == 1
+    assert deleted == 2
+    assert set(db.get()["ids"]) == {"new1"}
+
+
+def test_reconcile_source_ignores_other_sources():
+    from ingest import reconcile_source
+
+    db = FakeChromaDB({"other1": {"source": "other.docx"}})
+    chunks = [_chunk("id1", "manual.docx")]
+
+    added, deleted = reconcile_source(db, "manual.docx", chunks)
+
+    assert added == 1
+    assert deleted == 0
+    assert set(db.get()["ids"]) == {"other1", "id1"}
+
+
 def test_split_documents_adds_required_metadata():
     docs = [Document(page_content="A" * 2000, metadata={"source": "/path/to/manual.docx"})]
     chunks = split_documents(docs)

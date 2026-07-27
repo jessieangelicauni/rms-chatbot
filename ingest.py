@@ -35,6 +35,24 @@ def split_documents(docs: list) -> list:
     return chunks
 
 
+def reconcile_source(db, source_name: str, source_chunks: list) -> tuple:
+    existing_ids = set(db.get(where={"source": source_name})["ids"])
+    new_ids = {c.metadata["doc_id"] for c in source_chunks}
+
+    to_delete = existing_ids - new_ids
+    to_add = [c for c in source_chunks if c.metadata["doc_id"] not in existing_ids]
+
+    if to_delete:
+        db.delete(ids=list(to_delete))
+    if to_add:
+        db.add_documents(
+            documents=to_add,
+            ids=[c.metadata["doc_id"] for c in to_add],
+        )
+
+    return (len(to_add), len(to_delete))
+
+
 def ingest(manuals_dir: str = config.MANUALS_DIR) -> None:
     print(f"Loading documents from {manuals_dir}...")
     docs = load_documents(manuals_dir)

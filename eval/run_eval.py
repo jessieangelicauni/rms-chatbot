@@ -1,9 +1,10 @@
 """
 Live reference-free RAG evaluation for the RMS Chatbot.
 
-Layer 1 — Retrieval    (Recall@K)
-Layer 2 — Relevancy    (DeepEval AnswerRelevancyMetric, local Ollama judge)
-Layer 3 — Faithfulness (DeepEval FaithfulnessMetric,    local Ollama judge)
+Layer 1 — Retrieval             (Recall@K)
+Layer 2 — Contextual Relevancy  (DeepEval ContextualRelevancyMetric, local Ollama judge)
+Layer 3 — Answer Relevancy      (DeepEval AnswerRelevancyMetric,     local Ollama judge)
+Layer 4 — Faithfulness          (DeepEval FaithfulnessMetric,        local Ollama judge)
 
 Every run appends a structured entry to eval/eval_log.jsonl.
 
@@ -30,6 +31,7 @@ DATASET_PATH = Path(__file__).parent / "eval_dataset.json"
 
 THRESHOLD = {
     "recall_at_k": 0.80,
+    "contextual_relevancy": 0.70,
     "answer_relevancy": 0.80,
     "faithfulness": 0.70,
 }
@@ -106,12 +108,21 @@ def evaluate_retrieval(dataset: list, graph_results: list) -> dict | None:
 # ── Layers 2 & 3: DeepEval ───────────────────────────────────────────────────
 
 
-def evaluate_deepeval(graph_results: list, judge: OllamaJudge) -> tuple[float, float]:
+def evaluate_deepeval(
+    graph_results: list, judge: OllamaJudge
+) -> tuple[float, float, float]:
     if not graph_results:
-        return 0.0, 0.0
-    from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
+        return 0.0, 0.0, 0.0
+    from deepeval.metrics import (
+        AnswerRelevancyMetric,
+        ContextualRelevancyMetric,
+        FaithfulnessMetric,
+    )
     from deepeval.test_case import LLMTestCase
 
+    contextual_relevancy_metric = ContextualRelevancyMetric(
+        threshold=THRESHOLD["contextual_relevancy"], model=judge
+    )
     relevancy_metric = AnswerRelevancyMetric(
         threshold=THRESHOLD["answer_relevancy"], model=judge
     )
@@ -119,7 +130,7 @@ def evaluate_deepeval(graph_results: list, judge: OllamaJudge) -> tuple[float, f
         threshold=THRESHOLD["faithfulness"], model=judge
     )
 
-    relevancy_scores, faithfulness_scores = [], []
+    contextual_relevancy_scores, relevancy_scores, faithfulness_scores = [], [], []
     total = len(graph_results)
 
     for i, gr in enumerate(graph_results, 1):
@@ -128,16 +139,22 @@ def evaluate_deepeval(graph_results: list, judge: OllamaJudge) -> tuple[float, f
             actual_output=gr["answer"],
             retrieval_context=gr["context_chunks"],
         )
+        contextual_relevancy_metric.measure(test_case)
         relevancy_metric.measure(test_case)
         faithfulness_metric.measure(test_case)
+        contextual_relevancy_scores.append(contextual_relevancy_metric.score)
         relevancy_scores.append(relevancy_metric.score)
         faithfulness_scores.append(faithfulness_metric.score)
         print(
-            f"  [{i}/{total}] Relevancy: {relevancy_metric.score:.3f}"
+            f"  [{i}/{total}] Ctx.Relevancy: {contextual_relevancy_metric.score:.3f}"
+            f" | Relevancy: {relevancy_metric.score:.3f}"
             f" | Faithfulness: {faithfulness_metric.score:.3f}"
         )
 
     return (
+        round(
+            sum(contextual_relevancy_scores) / len(contextual_relevancy_scores), 4
+        ),
         round(sum(relevancy_scores) / len(relevancy_scores), 4),
         round(sum(faithfulness_scores) / len(faithfulness_scores), 4),
     )
@@ -175,7 +192,7 @@ def _print_log_history() -> None:
         return
     print("\n── Previous runs ────────────────────────────────────────")
     header = (
-        f"  {'Timestamp':<22} {'Recall@K':>8}"
+        f"  {'Timestamp':<22} {'Recall@K':>8} {'Ctx.Rel':>8}"
         f" {'Relevancy':>10} {'Faith':>6} {'Pass?':>6}"
     )
     print(header)
@@ -184,11 +201,12 @@ def _print_log_history() -> None:
         e = json.loads(line)
         ret = e.get("retrieval") or {}
         recall = f"{ret.get('recall_at_k', 0):.3f}" if ret else "  n/a "
+        ctx_rel = f"{e.get('contextual_relevancy', 0):.3f}"
         rel = f"{e.get('answer_relevancy', 0):.3f}"
         faith = f"{e.get('faithfulness', 0):.3f}"
         passed = "YES" if e.get("overall_pass") else "NO "
         ts = e.get("timestamp", "")[:19].replace("T", " ")
-        print(f"  {ts:<22} {recall:>8} {rel:>10} {faith:>6} {passed:>6}")
+        print(f"  {ts:<22} {recall:>8} {ctx_rel:>8} {rel:>10} {faith:>6} {passed:>6}")
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -236,15 +254,27 @@ def main() -> None:
         print("  [SKIP]  No expected_sources in dataset.")
         log_entry["retrieval"] = None
 
-    # ── Layers 2 & 3 ─────────────────────────────────────────────────────────
-    print("\n── Layers 2 & 3: Relevancy + Faithfulness (Ollama judge) ─")
+    # ── Layers 2, 3 & 4: DeepEval (Ollama judge) ────────────────────────────────
+    print(
+        "\n── Layers 2, 3 & 4: Contextual Relevancy, Answer Relevancy,"
+        " Faithfulness (Ollama judge) ─"
+    )
     judge = OllamaJudge()
-    answer_relevancy, faithfulness = evaluate_deepeval(graph_results, judge)
+    contextual_relevancy, answer_relevancy, faithfulness = evaluate_deepeval(
+        graph_results, judge
+    )
 
-    print("\n── Results ─────────────────────────────────────────────")
+    print("\n── Layer 2: Contextual Relevancy ───────────────────────")
+    print(_row("Contextual Relevancy", contextual_relevancy, "contextual_relevancy"))
+
+    print("\n── Layers 3 & 4: Answer Relevancy + Faithfulness ───────")
     print(_row("Answer Relevancy", answer_relevancy, "answer_relevancy"))
     print(_row("Faithfulness", faithfulness, "faithfulness"))
 
+    log_entry["contextual_relevancy"] = contextual_relevancy
+    log_entry["contextual_relevancy_pass"] = _pass(
+        contextual_relevancy, "contextual_relevancy"
+    )
     log_entry["answer_relevancy"] = answer_relevancy
     log_entry["answer_relevancy_pass"] = _pass(answer_relevancy, "answer_relevancy")
     log_entry["faithfulness"] = faithfulness
@@ -254,6 +284,7 @@ def main() -> None:
     layer1_pass = log_entry["retrieval"] is None or log_entry["retrieval"]["recall_pass"]
     log_entry["overall_pass"] = (
         layer1_pass
+        and log_entry["contextual_relevancy_pass"]
         and log_entry["answer_relevancy_pass"]
         and log_entry["faithfulness_pass"]
     )

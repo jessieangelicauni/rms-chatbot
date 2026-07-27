@@ -109,6 +109,9 @@ def test_ollama_judge_model_name():
 def test_evaluate_deepeval_averages_scores():
     from unittest.mock import patch, MagicMock
 
+    mock_contextual = MagicMock()
+    mock_contextual.score = 0.7
+
     mock_relevancy = MagicMock()
     mock_relevancy.score = 0.9
 
@@ -116,6 +119,7 @@ def test_evaluate_deepeval_averages_scores():
     mock_faithfulness.score = 0.8
 
     with patch("eval.run_eval.ChatOllama"), \
+         patch("deepeval.metrics.ContextualRelevancyMetric", return_value=mock_contextual), \
          patch("deepeval.metrics.AnswerRelevancyMetric", return_value=mock_relevancy), \
          patch("deepeval.metrics.FaithfulnessMetric", return_value=mock_faithfulness):
         from eval.run_eval import OllamaJudge, evaluate_deepeval
@@ -124,6 +128,7 @@ def test_evaluate_deepeval_averages_scores():
             {"question": "q1", "answer": "a1", "context_chunks": ["c1"], "retrieved_sources": []},
             {"question": "q2", "answer": "a2", "context_chunks": ["c2"], "retrieved_sources": []},
         ]
-        relevancy, faithfulness = evaluate_deepeval(results, judge)
+        contextual_relevancy, relevancy, faithfulness = evaluate_deepeval(results, judge)
+        assert contextual_relevancy == 0.7
         assert relevancy == 0.9
         assert faithfulness == 0.8

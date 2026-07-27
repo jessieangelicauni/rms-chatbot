@@ -1,6 +1,5 @@
 import hashlib
-import sys
-import types
+from collections import defaultdict
 from pathlib import Path
 
 from langchain_community.document_loaders import Docx2txtLoader
@@ -69,13 +68,19 @@ def purge_deleted_sources(db, current_sources: set) -> int:
 
 def ingest(manuals_dir: str = config.MANUALS_DIR) -> None:
     print(f"Loading documents from {manuals_dir}...")
-    docs = load_documents(manuals_dir)
-    if not docs:
+
+    current_sources = {p.name for p in Path(manuals_dir).glob("*.docx")}
+    if not current_sources:
         print("No .docx files found.")
         return
 
+    docs = load_documents(manuals_dir)
     chunks = split_documents(docs)
     print(f"Split into {len(chunks)} chunks.")
+
+    chunks_by_source = defaultdict(list)
+    for chunk in chunks:
+        chunks_by_source[chunk.metadata["source"]].append(chunk)
 
     embeddings = OllamaEmbeddings(model=config.EMBED_MODEL)
     db = Chroma(
@@ -84,18 +89,16 @@ def ingest(manuals_dir: str = config.MANUALS_DIR) -> None:
         persist_directory=config.CHROMA_PATH,
     )
 
-    existing_ids = set(db.get()["ids"])
-    new_chunks = [c for c in chunks if c.metadata["doc_id"] not in existing_ids]
+    purged = purge_deleted_sources(db, current_sources)
 
-    if not new_chunks:
-        print("No new documents to ingest.")
-        return
+    total_added = 0
+    total_deleted = 0
+    for source_name in current_sources:
+        added, deleted = reconcile_source(db, source_name, chunks_by_source.get(source_name, []))
+        total_added += added
+        total_deleted += deleted
 
-    db.add_documents(
-        documents=new_chunks,
-        ids=[c.metadata["doc_id"] for c in new_chunks],
-    )
-    print(f"Ingested {len(new_chunks)} new chunks.")
+    print(f"Added {total_added} chunks, removed {total_deleted + purged} stale chunks.")
 
 
 if __name__ == "__main__":

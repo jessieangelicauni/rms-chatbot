@@ -166,3 +166,53 @@ def test_purge_deleted_sources_handles_empty_db():
     deleted = purge_deleted_sources(db, current_sources={"kept.docx"})
 
     assert deleted == 0
+
+
+def test_ingest_reconciles_changed_content_and_purges_deleted_files(monkeypatch, tmp_path):
+    import ingest
+
+    (tmp_path / "manual.docx").write_bytes(b"")
+    (tmp_path / "new.docx").write_bytes(b"")
+
+    def fake_load_documents(manuals_dir):
+        return [
+            Document(
+                page_content="fresh content " * 5,
+                metadata={"source": str(tmp_path / "manual.docx")},
+            ),
+            Document(
+                page_content="new file content " * 5,
+                metadata={"source": str(tmp_path / "new.docx")},
+            ),
+        ]
+
+    monkeypatch.setattr(ingest, "load_documents", fake_load_documents)
+
+    seeded_db = FakeChromaDB({
+        "stale-id": {"source": "manual.docx"},
+        "gone-id": {"source": "gone.docx"},
+    })
+    monkeypatch.setattr(ingest, "Chroma", lambda **kwargs: seeded_db)
+    monkeypatch.setattr(ingest, "OllamaEmbeddings", lambda **kwargs: object())
+
+    ingest.ingest(manuals_dir=str(tmp_path))
+
+    remaining_sources = {meta["source"] for meta in seeded_db.get()["metadatas"]}
+    assert "gone.docx" not in remaining_sources
+    assert "stale-id" not in seeded_db._store
+    assert "manual.docx" in remaining_sources
+    assert "new.docx" in remaining_sources
+
+
+def test_ingest_does_not_touch_db_when_manuals_dir_is_empty(monkeypatch, tmp_path, capsys):
+    import ingest
+
+    def fail_if_called(**kwargs):
+        raise AssertionError("Chroma should not be constructed when manuals_dir is empty")
+
+    monkeypatch.setattr(ingest, "Chroma", fail_if_called)
+
+    ingest.ingest(manuals_dir=str(tmp_path))
+
+    captured = capsys.readouterr()
+    assert "No .docx files found" in captured.out

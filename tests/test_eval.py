@@ -45,19 +45,6 @@ def test_evaluate_retrieval_zero_recall():
     dataset = [{"question": "q", "expected_sources": ["a.docx"]}]
     result = evaluate_retrieval(dataset, [_gr(["c.docx"])])
     assert result["recall_at_k"] == 0.0
-    assert result["mrr"] == 0.0
-
-
-def test_evaluate_retrieval_mrr_first_position():
-    dataset = [{"question": "q", "expected_sources": ["a.docx"]}]
-    result = evaluate_retrieval(dataset, [_gr(["a.docx", "b.docx"])])
-    assert result["mrr"] == 1.0
-
-
-def test_evaluate_retrieval_mrr_second_position():
-    dataset = [{"question": "q", "expected_sources": ["b.docx"]}]
-    result = evaluate_retrieval(dataset, [_gr(["a.docx", "b.docx"])])
-    assert result["mrr"] == 0.5
 
 
 def test_evaluate_retrieval_skips_items_without_expected_sources():

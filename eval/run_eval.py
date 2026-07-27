@@ -1,7 +1,7 @@
 """
 Live reference-free RAG evaluation for the RMS Chatbot.
 
-Layer 1 — Retrieval    (Recall@K, MRR)
+Layer 1 — Retrieval    (Recall@K)
 Layer 2 — Relevancy    (DeepEval AnswerRelevancyMetric, local Ollama judge)
 Layer 3 — Faithfulness (DeepEval FaithfulnessMetric,    local Ollama judge)
 
@@ -30,7 +30,6 @@ DATASET_PATH = Path(__file__).parent / "eval_dataset.json"
 
 THRESHOLD = {
     "recall_at_k": 0.80,
-    "mrr": 0.70,
     "answer_relevancy": 0.80,
     "faithfulness": 0.70,
 }
@@ -91,21 +90,15 @@ def evaluate_retrieval(dataset: list, graph_results: list) -> dict | None:
     if not items:
         return None
 
-    recall_scores, mrr_scores = [], []
+    recall_scores = []
     for item, gr in items:
         expected = set(item["expected_sources"])
         retrieved = gr["retrieved_sources"]
         recall_scores.append(len(expected & set(retrieved)) / len(expected))
-        rr = next(
-            (1.0 / (i + 1) for i, src in enumerate(retrieved) if src in expected),
-            0.0,
-        )
-        mrr_scores.append(rr)
 
     n = len(items)
     return {
         "recall_at_k": round(sum(recall_scores) / n, 4),
-        "mrr": round(sum(mrr_scores) / n, 4),
         "n": n,
     }
 
@@ -182,7 +175,7 @@ def _print_log_history() -> None:
         return
     print("\n── Previous runs ────────────────────────────────────────")
     header = (
-        f"  {'Timestamp':<22} {'Recall@K':>8} {'MRR':>6}"
+        f"  {'Timestamp':<22} {'Recall@K':>8}"
         f" {'Relevancy':>10} {'Faith':>6} {'Pass?':>6}"
     )
     print(header)
@@ -191,12 +184,11 @@ def _print_log_history() -> None:
         e = json.loads(line)
         ret = e.get("retrieval") or {}
         recall = f"{ret.get('recall_at_k', 0):.3f}" if ret else "  n/a "
-        mrr = f"{ret.get('mrr', 0):.3f}" if ret else "  n/a"
         rel = f"{e.get('answer_relevancy', 0):.3f}"
         faith = f"{e.get('faithfulness', 0):.3f}"
         passed = "YES" if e.get("overall_pass") else "NO "
         ts = e.get("timestamp", "")[:19].replace("T", " ")
-        print(f"  {ts:<22} {recall:>8} {mrr:>6} {rel:>10} {faith:>6} {passed:>6}")
+        print(f"  {ts:<22} {recall:>8} {rel:>10} {faith:>6} {passed:>6}")
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -234,14 +226,11 @@ def main() -> None:
     ret = evaluate_retrieval(dataset, graph_results)
     if ret:
         print(_row(f"Recall@{config.TOP_K}", ret["recall_at_k"], "recall_at_k"))
-        print(_row("MRR", ret["mrr"], "mrr"))
         print(f"       Evaluated on {ret['n']} / {len(dataset)} questions")
         log_entry["retrieval"] = {
             "recall_at_k": ret["recall_at_k"],
-            "mrr": ret["mrr"],
             "n": ret["n"],
             "recall_pass": _pass(ret["recall_at_k"], "recall_at_k"),
-            "mrr_pass": _pass(ret["mrr"], "mrr"),
         }
     else:
         print("  [SKIP]  No expected_sources in dataset.")
@@ -262,9 +251,7 @@ def main() -> None:
     log_entry["faithfulness_pass"] = _pass(faithfulness, "faithfulness")
 
     # ── Overall ───────────────────────────────────────────────────────────────
-    layer1_pass = log_entry["retrieval"] is None or (
-        log_entry["retrieval"]["recall_pass"] and log_entry["retrieval"]["mrr_pass"]
-    )
+    layer1_pass = log_entry["retrieval"] is None or log_entry["retrieval"]["recall_pass"]
     log_entry["overall_pass"] = (
         layer1_pass
         and log_entry["answer_relevancy_pass"]

@@ -53,6 +53,20 @@ def reconcile_source(db, source_name: str, source_chunks: list) -> tuple:
     return (len(to_add), len(to_delete))
 
 
+def purge_deleted_sources(db, current_sources: set) -> int:
+    all_metadatas = db.get()["metadatas"]
+    db_sources = {m["source"] for m in all_metadatas if "source" in m}
+    stale_sources = db_sources - current_sources
+
+    deleted = 0
+    for source_name in stale_sources:
+        stale_ids = db.get(where={"source": source_name})["ids"]
+        if stale_ids:
+            db.delete(where={"source": source_name})
+            deleted += len(stale_ids)
+    return deleted
+
+
 def ingest(manuals_dir: str = config.MANUALS_DIR) -> None:
     print(f"Loading documents from {manuals_dir}...")
     docs = load_documents(manuals_dir)

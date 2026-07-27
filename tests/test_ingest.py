@@ -130,3 +130,39 @@ def test_split_documents_strips_path_from_source():
     chunks = split_documents(docs)
     for chunk in chunks:
         assert chunk.metadata["source"] == "Manual - EQP Group.docx"
+
+
+def test_purge_deleted_sources_removes_chunks_for_missing_source():
+    from ingest import purge_deleted_sources
+
+    db = FakeChromaDB({
+        "id1": {"source": "old.docx"},
+        "id2": {"source": "old.docx"},
+        "id3": {"source": "kept.docx"},
+    })
+
+    deleted = purge_deleted_sources(db, current_sources={"kept.docx"})
+
+    assert deleted == 2
+    assert set(db.get()["ids"]) == {"id3"}
+
+
+def test_purge_deleted_sources_no_op_when_all_sources_present():
+    from ingest import purge_deleted_sources
+
+    db = FakeChromaDB({"id1": {"source": "kept.docx"}})
+
+    deleted = purge_deleted_sources(db, current_sources={"kept.docx"})
+
+    assert deleted == 0
+    assert set(db.get()["ids"]) == {"id1"}
+
+
+def test_purge_deleted_sources_handles_empty_db():
+    from ingest import purge_deleted_sources
+
+    db = FakeChromaDB()
+
+    deleted = purge_deleted_sources(db, current_sources={"kept.docx"})
+
+    assert deleted == 0

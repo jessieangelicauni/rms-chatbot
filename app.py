@@ -13,7 +13,7 @@ DATASET_PATH = Path("eval/eval_dataset.json")
 
 def _save_to_dataset(question: str, answer: str, sources: list[str]) -> None:
     dataset = []
-    if DATASET_PATH.exists():
+    if DATASET_PATH.exists() and DATASET_PATH.stat().st_size > 0:
         with open(DATASET_PATH, encoding="utf-8") as f:
             dataset = json.load(f)
 

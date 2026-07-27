@@ -1,0 +1,7 @@
+[
+  {
+    "question": "how to Creating RMS UI accounts and authorization?",
+    "expected_answer": "Sure! Here are the steps to create RMS UI accounts and authorize them:\n\n1. **Log in to the RMS Management Console**.\n2. **Navigate to the User Management Section**: Go to the \"Administration\" tab, then select \"Users & Roles\".\n3. **Create a New User Account**:\n   - Click on the \"Add\" button to create a new user account.\n   - Fill in the required details such as username, password, and email address.\n4. **Assign Roles and Permissions**: \n   - Select the roles and permissions that you want to assign to this user from the available options.\n5. **Save the User Account**: Click \"Save\" to finalize the user account creation.\n\nAccording to the RMS UI Account manual:\n\n- Ensure that the account credentials are strong and meet the security policies defined by your organization.\n- Verify that the roles assigned to the users accurately reflect their responsibilities within the system.\n\nThis process ensures that each user has appropriate access based on their role, enhancing both efficiency and security.",
+    "expected_sources": []
+  }
+]

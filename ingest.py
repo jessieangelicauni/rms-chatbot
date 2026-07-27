@@ -1,12 +1,6 @@
 import hashlib
 import sys
 import types
-
-# sentence_transformers triggers a broken torch DLL on this machine.
-# Stub it before langchain_text_splitters is imported to avoid the crash.
-if "sentence_transformers" not in sys.modules:
-    sys.modules["sentence_transformers"] = types.ModuleType("sentence_transformers")
-
 from pathlib import Path
 
 from langchain_community.document_loaders import Docx2txtLoader

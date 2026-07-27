@@ -517,7 +517,7 @@ from state import RMSChatState
 Imports Streamlit (the UI framework), message types, and the project's own modules.
 
 ```python
-DATASET_PATH = Path("eval/golden_dataset.json")
+DATASET_PATH = Path("eval/eval_dataset.json")
 ```
 Path to the eval dataset. Used by `_save_to_dataset` to record live conversations.
 

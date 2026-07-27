@@ -8,7 +8,7 @@ import config
 from graph import build_graph
 from state import RMSChatState
 
-DATASET_PATH = Path("eval/golden_dataset.json")
+DATASET_PATH = Path("eval/eval_dataset.json")
 
 
 def _save_to_dataset(question: str, answer: str, sources: list[str]) -> None:

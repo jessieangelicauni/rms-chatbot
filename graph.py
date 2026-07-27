@@ -27,10 +27,6 @@ def build_graph():
         },
     )
 
-    # grade_documents is intentionally removed from the active path.
-    # A 7B local model cannot reliably judge chunk relevance — it rejects
-    # real procedural content while passing metadata headers. Retrieval
-    # similarity (nomic-embed-text) is a stronger signal for this corpus.
     graph.add_edge("retrieve", "generate")
     graph.add_edge("generate", END)
     graph.add_edge("generate_direct", END)
